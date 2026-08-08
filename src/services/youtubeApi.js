@@ -141,14 +141,24 @@ export function getRangeConfig(range) {
  * real totals. Growth trend + weekday/weekend seasonality + light noise —
  * enough to drive believable charts without a live Analytics/OAuth
  * connection. Same channel + same range always produces the same shape.
+ *
+ * Demo mode gets a floor so the sample dashboard always looks alive; a
+ * real connected channel is modeled strictly off its actual totals —
+ * including zero, for a channel that hasn't posted anything yet. Flooring
+ * a real channel's numbers would fabricate views/subscribers that never
+ * happened, which defeats the point of connecting a real channel at all.
  */
 export function buildSeries(range, snapshot) {
   const { points, unit } = getRangeConfig(range);
   const seed = hashSeed(`${snapshot.id}:${range}`);
   const rng = mulberry32(seed);
 
-  const dailyViewsBase = Math.max(snapshot.viewCount / 900, 120);
-  const dailySubsBase = Math.max(snapshot.subscriberCount / 4500, 2);
+  const dailyViewsBase = snapshot.isDemo
+    ? Math.max(snapshot.viewCount / 900, 120)
+    : snapshot.viewCount / 900;
+  const dailySubsBase = snapshot.isDemo
+    ? Math.max(snapshot.subscriberCount / 4500, 2)
+    : snapshot.subscriberCount / 4500;
 
   const now = new Date();
   const series = [];
@@ -205,12 +215,13 @@ export function computeMetrics(series, previousSeries) {
     return ((curr - prev) / prev) * 100;
   };
 
-  const engagementIndex = Math.min(
-    100,
-    Math.round(
-      (totals.watchHours * 3 + totals.subscribers * 8) /
-        Math.max(totals.views, 1) *
-        100
+  const engagementIndex = Math.max(
+    0,
+    Math.min(
+      100,
+      Math.round(
+        ((totals.watchHours * 3 + totals.subscribers * 8) / Math.max(totals.views, 1)) * 100
+      )
     )
   );
 
@@ -221,7 +232,7 @@ export function computeMetrics(series, previousSeries) {
     watchHoursChange: pctChange(totals.watchHours, prevTotals.watchHours),
     subscribersGained: totals.subscribers,
     subscribersGainedChange: pctChange(totals.subscribers, prevTotals.subscribers),
-    performanceScore: Math.max(8, engagementIndex),
+    performanceScore: engagementIndex,
     performanceChange: pctChange(totals.watchHours + totals.subscribers, prevTotals.watchHours + prevTotals.subscribers),
   };
 }

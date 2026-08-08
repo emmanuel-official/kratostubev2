@@ -1,12 +1,12 @@
 {
   "name": "kratostube",
-  "description": "KratosTube — a high-power YouTube analytics dashboard by KratosTech.",
+  "description": "KratosTube \u2014 a high-power YouTube analytics dashboard by KratosTech.",
   "private": true,
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
+    "dev": "node init && vite",
+    "build": "node init && vite build",
     "lint": "oxlint",
     "preview": "vite preview"
   },
